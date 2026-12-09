@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b4a44">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>حضور وانصراف — نسخة تجريبية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --brand:#0b4a44;
+  --brand-2:#12876f;
+  --brand-soft:#e6f2ef;
+  --bg:#f3f5f6;
+  --card:#ffffff;
+  --ink:#12211f;
+  --muted:#6b7c78;
+  --line:#e4eaea;
+  --ok:#15803d; --ok-bg:#e8f6ec;
+  --warn:#b45309; --warn-bg:#fdf1e2;
+  --bad:#b91c1c; --bad-bg:#fdeaea;
+  --info:#1d4ed8; --info-bg:#e9eefc;
+  --radius:16px;
+  --shadow:0 1px 2px rgba(16,32,29,.05), 0 10px 24px -16px rgba(16,32,29,.35);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:'Cairo',system-ui,'Segoe UI',Tahoma,Arial,sans-serif;
+  background:var(--bg); color:var(--ink);
+  -webkit-font-smoothing:antialiased; font-size:15px; line-height:1.55;
+}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+a{color:inherit}
+
+.wrap{max-width:520px;margin:0 auto;padding:0 14px 96px}
+.wrap.admin{max-width:760px}
+
+/* ---------- شريط علوي ---------- */
+.topbar{
+  background:linear-gradient(160deg,#0b4a44 0%,#0f5f56 55%,#12876f 100%);
+  color:#fff; padding:16px 14px 18px;
+}
+.topbar-inner{max-width:520px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.wrap.admin .topbar-inner{max-width:760px}
+.brandmark{
+  width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.16);
+  display:grid;place-items:center;font-weight:800;font-size:17px;flex:0 0 auto;
+}
+.topbar h1{font-size:16px;margin:0;font-weight:700;line-height:1.2}
+.topbar p{margin:2px 0 0;font-size:12px;opacity:.85}
+.topbar .spacer{flex:1}
+.iconbtn{
+  width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.14);
+  color:#fff;display:grid;place-items:center;font-size:15px;
+}
+.iconbtn:active{transform:scale(.96)}
+
+/* ---------- بطاقات ---------- */
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-top:12px}
+.card.tight{padding:0;overflow:hidden}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.card-title{font-size:14px;font-weight:700}
+.card-sub{font-size:12px;color:var(--muted)}
+.section-title{font-size:13px;font-weight:700;color:var(--muted);margin:20px 4px 0}
+
+/* ---------- تسجيل الدخول ---------- */
+.login-hero{
+  background:linear-gradient(160deg,#0b4a44 0%,#0f5f56 50%,#12876f 100%);
+  color:#fff;padding:34px 20px 40px;text-align:center;
+}
+.login-hero .logo{
+  width:66px;height:66px;border-radius:20px;background:rgba(255,255,255,.15);
+  margin:0 auto 14px;display:grid;place-items:center;font-size:30px;
+}
+.login-hero h2{margin:0;font-size:22px;font-weight:800}
+.login-hero p{margin:6px 0 0;font-size:13px;opacity:.85}
+.login-body{max-width:520px;margin:-22px auto 0;padding:0 14px 40px}
+.emp-row{
+  display:flex;align-items:center;gap:12px;width:100%;text-align:right;
+  background:#fff;border-radius:14px;padding:12px;margin-top:10px;box-shadow:var(--shadow);
+}
+.emp-row:active{transform:scale(.99)}
+.avatar{
+  width:44px;height:44px;border-radius:13px;display:grid;place-items:center;
+  color:#fff;font-weight:800;font-size:17px;flex:0 0 auto;
+}
+.emp-row .who{flex:1;min-width:0}
+.emp-row .nm{font-weight:700;font-size:15px}
+.emp-row .rl{font-size:12px;color:var(--muted)}
+.emp-row .sched{font-size:11px;color:var(--brand-2);font-weight:600;margin-top:2px}
+.chev{color:#c3cecb;font-size:18px}
+.admin-row{
+  display:flex;align-items:center;gap:12px;width:100%;text-align:right;
+  background:#0b4a44;color:#fff;border-radius:14px;padding:14px;margin-top:16px;
+}
+.admin-row .nm{font-weight:700}
+.admin-row .rl{font-size:12px;opacity:.8}
+.note{font-size:11.5px;color:var(--muted);text-align:center;margin-top:16px;line-height:1.7}
+
+/* ---------- شاشة الموظف ---------- */
+.hero{
+  background:linear-gradient(160deg,#0b4a44 0%,#0f5f56 55%,#12876f 100%);
+  color:#fff;border-radius:0 0 22px 22px;padding:16px 16px 20px;
+}
+.hero-top{display:flex;align-items:center;gap:12px}
+.hero .nm{font-weight:800;font-size:17px}
+.hero .rl{font-size:12px;opacity:.85}
+.hero .date{font-size:12px;opacity:.8;margin-top:10px}
+.clock{font-variant-numeric:tabular-nums;font-weight:800;font-size:34px;letter-spacing:1px;margin-top:2px}
+
+.punch{
+  width:100%;border-radius:16px;padding:18px;font-size:18px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px;
+  background:#fff;color:var(--brand);box-shadow:0 6px 18px -8px rgba(0,0,0,.4);
+}
+.punch.out{background:#f59e0b;color:#3b2400}
+.punch.done{background:rgba(255,255,255,.18);color:#fff;font-size:15px;font-weight:700}
+.punch:active{transform:scale(.985)}
+.punch .ico{font-size:20px}
+
+.statusline{
+  margin-top:12px;background:rgba(255,255,255,.12);border-radius:12px;padding:10px 12px;
+  font-size:13px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
+.statusline b{font-weight:800}
+
+/* ---------- الشبكات ---------- */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.metric{background:#fafbfb;border:1px solid var(--line);border-radius:12px;padding:10px}
+.metric .k{font-size:11.5px;color:var(--muted)}
+.metric .v{font-size:16px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+.metric .v.ok{color:var(--ok)}
+.metric .v.warn{color:var(--warn)}
+.metric .v.info{color:var(--info)}
+
+/* ---------- شرائح الحالة ---------- */
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.chip-ok{background:var(--ok-bg);color:var(--ok)}
+.chip-warn{background:var(--warn-bg);color:var(--warn)}
+.chip-bad{background:var(--bad-bg);color:var(--bad)}
+.chip-info{background:var(--info-bg);color:var(--info)}
+.chip-muted{background:#eef1f1;color:#5b6b68}
+.chip-brand{background:var(--brand-soft);color:var(--brand)}
+
+/* ---------- قوائم ---------- */
+.rows{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .grow{flex:1;min-width:0}
+.row .t1{font-weight:700;font-size:14px}
+.row .t2{font-size:12px;color:var(--muted)}
+.row .t3{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:left}
+
+/* ---------- تبويبات ---------- */
+.tabs{
+  position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.97);
+  backdrop-filter:blur(8px);border-top:1px solid var(--line);
+  display:flex;z-index:20;padding-bottom:env(safe-area-inset-bottom);
+}
+.tabs-inner{max-width:520px;margin:0 auto;display:flex;width:100%}
+.tab{
+  flex:1;padding:9px 4px 10px;text-align:center;color:var(--muted);font-size:11.5px;font-weight:600;
+}
+.tab .ico{display:block;font-size:19px;line-height:1.2;margin-bottom:1px}
+.tab.on{color:var(--brand)}
+.tab.on .ico{filter:saturate(1.2)}
+
+/* ---------- نماذج ---------- */
+.field{margin-top:10px}
+.field label{display:block;font-size:12.5px;font-weight:700;color:#3b4a47;margin-bottom:5px}
+.field input,.field select,.field textarea{
+  width:100%;border:1px solid #d7e0de;border-radius:11px;padding:11px 12px;background:#fff;
+}
+.field textarea{min-height:64px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid #b8ddd5;border-color:var(--brand-2)}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border-radius:12px;padding:12px 16px;font-weight:800;font-size:15px;width:100%;margin-top:12px;
+  background:var(--brand);color:#fff;
+}
+.btn:active{transform:scale(.99)}
+.btn.ghost{background:#eef2f1;color:#33413e}
+.btn.small{width:auto;padding:8px 12px;font-size:12.5px;border-radius:10px;margin:0}
+.btn.ok{background:var(--ok)}
+.btn.bad{background:var(--bad)}
+
+/* ---------- جدول الأدمن ---------- */
+.tablewrap{overflow-x:auto;margin:0 -14px;padding:0 14px}
+table{border-collapse:collapse;width:100%;font-size:11.5px;min-width:320px;table-layout:auto}
+th,td{padding:8px 4px;text-align:right;border-bottom:1px solid var(--line);vertical-align:top}
+td{white-space:nowrap}
+th{white-space:nowrap}
+th{font-size:11.5px;color:var(--muted);font-weight:700;background:#fafbfb}
+td.num{font-variant-numeric:tabular-nums;font-weight:700}
+tfoot td{font-weight:800;background:#fafbfb;border-bottom:0}
+
+/* ---------- توضيح الحساب ---------- */
+details.calc{margin-top:12px;background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:12px 14px}
+details.calc summary{font-size:13px;font-weight:700;cursor:pointer;color:var(--brand)}
+details.calc ul{margin:8px 0 0;padding-inline-start:18px;font-size:12.5px;color:#41514e;line-height:1.9}
+details.calc code{background:#f0f4f3;padding:1px 5px;border-radius:5px;font-size:12px;direction:ltr;display:inline-block}
+
+.empty{font-size:12.5px;color:var(--muted);text-align:center;padding:14px 0}
+.toast{
+  position:fixed;bottom:76px;left:50%;transform:translateX(-50%);
+  background:#12211f;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;
+  z-index:50;box-shadow:0 10px 24px -10px rgba(0,0,0,.5);max-width:88vw;text-align:center;
+}
+.banner{
+  background:#fff7e6;border:1px solid #f5dfb5;color:#7a4b06;border-radius:12px;
+  padding:9px 12px;font-size:12px;margin-top:12px;line-height:1.6;
+}
+.bar{height:6px;border-radius:99px;background:#eef1f1;overflow:hidden;margin-top:8px}
+.bar > i{display:block;height:100%;background:var(--brand-2);border-radius:99px}
+.split{display:flex;gap:10px}
+.split > *{flex:1}
+@media (min-width:640px){
+  .wrap{padding-bottom:40px}
+  .tabs{position:static;border-top:0;background:transparent;backdrop-filter:none;margin-top:14px}
+  .tabs-inner{background:#fff;border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
