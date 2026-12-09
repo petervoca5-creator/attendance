@@ -85,13 +85,31 @@ export function leaveMap(state) {
   return map;
 }
 
+// جدول الموظف في يوم معين، مع مراعاة تبديل الشيفت المعتمد
+export function scheduleFor(emp, key, swaps, byId) {
+  const base = emp.schedule;
+  if (!swaps || !swaps.length) return base;
+  for (const s of swaps) {
+    if (s.status !== 'approved' || s.date !== key) continue;
+    let otherId = null;
+    if (s.empId === emp.id) otherId = s.withId;
+    else if (s.withId === emp.id) otherId = s.empId;
+    if (!otherId) continue;
+    const other = byId && byId[otherId];
+    if (!other) continue;
+    return { start: other.schedule.start, end: other.schedule.end, days: [0, 1, 2, 3, 4, 5, 6], swappedWith: other.name };
+  }
+  return base;
+}
+
 // حساب يوم واحد
-export function computeDay(emp, key, rec, today, leaves) {
+export function computeDay(emp, key, rec, today, leaves, sched) {
+  const sch = sched || emp.schedule;
   const d = fromKey(key);
   const wd = d.getDay();
-  const isWork = emp.schedule.days.includes(wd);
-  const startMin = parseHM(emp.schedule.start);
-  const endMin = parseHM(emp.schedule.end);
+  const isWork = sch.days.includes(wd);
+  const startMin = parseHM(sch.start);
+  const endMin = parseHM(sch.end);
   const scheduledMin = endMin - startMin;
 
   const out = {
@@ -108,6 +126,9 @@ export function computeDay(emp, key, rec, today, leaves) {
     otMin: 0,
     leaveType: null,
     open: false,
+    schedStart: sch.start,
+    schedEnd: sch.end,
+    swappedWith: sch.swappedWith || null,
   };
 
   if (leaves && leaves[key]) {
@@ -139,7 +160,7 @@ export function computeDay(emp, key, rec, today, leaves) {
 }
 
 // إجمالي الشهر للموظف
-export function monthTotals(emp, records, today, leaves, year, month) {
+export function monthTotals(emp, records, today, leaves, year, month, swaps, byId) {
   const keys = monthKeys(year, month).filter((k) => k <= today);
   const t = {
     present: 0,
@@ -153,7 +174,7 @@ export function monthTotals(emp, records, today, leaves, year, month) {
     days: [],
   };
   for (const k of keys) {
-    const day = computeDay(emp, k, records[k], today, leaves);
+    const day = computeDay(emp, k, records[k], today, leaves, scheduleFor(emp, k, swaps, byId));
     t.days.push(day);
     if (day.status === 'done' || day.status === 'open') t.present++;
     if (day.workedMin) t.worked += day.workedMin;
