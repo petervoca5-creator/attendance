@@ -19,6 +19,7 @@ function fresh() {
     employees: JSON.parse(JSON.stringify(SEED.employees)),
     records: JSON.parse(JSON.stringify(SEED.records)),
     requests: JSON.parse(JSON.stringify(SEED.requests)),
+    swaps: JSON.parse(JSON.stringify(SEED.swaps || [])),
     seq: 100,
   };
 }
@@ -96,6 +97,16 @@ function recs(id) {
   return state.records[id] || (state.records[id] = {});
 }
 
+function empById() {
+  const m = {};
+  for (const e of state.employees) m[e.id] = e;
+  return m;
+}
+
+function swapNote(sch) {
+  return sch.swappedWith ? ` · مبدّل مع ${sch.swappedWith}` : '';
+}
+
 /* ---------------- تسجيل الدخول ---------------- */
 
 function renderLogin() {
@@ -146,7 +157,8 @@ function renderEmployee() {
   const now = new Date();
   const today = L.todayKey(now);
   const leaves = L.leaveMap(state);
-  const day = L.computeDay(e, today, recs(e.id)[today], today, leaves[e.id]);
+  const sch = L.scheduleFor(e, today, state.swaps, empById());
+  const day = L.computeDay(e, today, recs(e.id)[today], today, leaves[e.id], sch);
   const nowMin = now.getHours() * 60 + now.getMinutes();
 
   const body =
@@ -159,7 +171,7 @@ function renderEmployee() {
       <div class="avatar" style="background:rgba(255,255,255,.18)">${initials(e.name)}</div>
       <div style="flex:1">
         <div class="nm">${e.name}</div>
-        <div class="rl">${e.role} · شيفت ${e.schedule.start} – ${e.schedule.end}</div>
+        <div class="rl">${e.role} · شيفت ${sch.start} – ${sch.end}${swapNote(sch)}</div>
       </div>
     </div>
     <div class="date">${arDate(today, true)} · <span data-clock>${nowHM(now)}</span></div>
@@ -202,13 +214,13 @@ function punchBlock(e, day, today, now, nowMin) {
   } else if (day.status === 'weekend') {
     line = `<div class="statusline">النهاردة ${L.WEEKDAYS[L.fromKey(today).getDay()]} · أجازة أسبوعية</div>`;
   } else if (day.status === 'absent' || day.status === 'upcoming') {
-    line = `<div class="statusline">لسه مسجلتش حضور النهاردة · شيفتك بتبدأ ${e.schedule.start}</div>`;
+    line = `<div class="statusline">لسه مسجلتش حضور النهاردة · شيفتك بتبدأ ${day.schedStart}</div>`;
   }
   return btn + line;
 }
 
 function tabToday(e, day, today, now, nowMin) {
-  const t = L.monthTotals(e, recs(e.id), today, L.leaveMap(state)[e.id], SEED.year, SEED.month);
+  const t = L.monthTotals(e, recs(e.id), today, L.leaveMap(state)[e.id], SEED.year, SEED.month, state.swaps, empById());
   const annual = L.leaveBalance(e, state.requests, 'annual');
   const r = recs(e.id)[today] || {};
   const liveWorked = day.status === 'open' ? nowMin - day.inMin : day.workedMin;
@@ -227,15 +239,15 @@ function tabToday(e, day, today, now, nowMin) {
       <div class="metric"><div class="k">الإضافي</div><div class="v ${day.otMin > 0 ? 'info' : ''}">${day.otMin > 0 ? L.fmtMinutes(day.otMin) : '—'}</div></div>
       <div class="metric"><div class="k">انصراف بدري</div><div class="v ${day.earlyMin > 0 ? 'warn' : ''}">${day.earlyMin > 0 ? L.fmtMinutes(day.earlyMin) : '—'}</div></div>
     </div>
-    <div class="card-sub" style="margin-top:10px">المطلوب النهاردة ${L.fmtDur(day.scheduledMin || L.parseHM(e.schedule.end) - L.parseHM(e.schedule.start))}</div>
+    <div class="card-sub" style="margin-top:10px">المطلوب النهاردة ${L.fmtDur(L.parseHM(day.schedEnd) - L.parseHM(day.schedStart))}${day.swappedWith ? ` · شيفت مبدّل مع ${day.swappedWith}` : ''}</div>
   </div>
 
   <details class="calc">
     <summary>طريقة الحساب</summary>
     <ul>
-      <li>شيفتك من <code>${e.schedule.start}</code> لـ <code>${e.schedule.end}</code> = ${L.fmtDur(L.parseHM(e.schedule.end) - L.parseHM(e.schedule.start))} في اليوم.</li>
-      <li>الحضور بعد <code>${e.schedule.start}</code> بيتحسب تأخير بالدقايق.</li>
-      <li>الانصراف بعد <code>${e.schedule.end}</code> بيتحسب إضافي، وقبله بيتحسب انصراف بدري.</li>
+      <li>شيفتك النهاردة من <code>${day.schedStart}</code> لـ <code>${day.schedEnd}</code> = ${L.fmtDur(L.parseHM(day.schedEnd) - L.parseHM(day.schedStart))}${day.swappedWith ? ` (مبدّل مع ${day.swappedWith})` : ''}.</li>
+      <li>الحضور بعد <code>${day.schedStart}</code> بيتحسب تأخير بالدقايق.</li>
+      <li>الانصراف بعد <code>${day.schedEnd}</code> بيتحسب إضافي، وقبله بيتحسب انصراف بدري.</li>
       <li>ساعات العمل = الانصراف ناقص الحضور.</li>
       <li>أيام الشغل من الأحد للخميس. الجمعة والسبت أجازة.</li>
     </ul>
@@ -263,10 +275,11 @@ function tabToday(e, day, today, now, nowMin) {
 }
 
 function tabLog(e, today, leaves) {
+  const byId = empById();
   const keys = L.monthKeys(SEED.year, SEED.month).filter((k) => k <= today).reverse();
   const rows = keys
     .map((k) => {
-      const d = L.computeDay(e, k, recs(e.id)[k], today, leaves[e.id]);
+      const d = L.computeDay(e, k, recs(e.id)[k], today, leaves[e.id], L.scheduleFor(e, k, state.swaps, byId));
       if (d.status === 'weekend') return '';
       const chip =
         d.status === 'leave'
@@ -304,6 +317,11 @@ function tabLeave(e, today) {
   const annual = L.leaveBalance(e, state.requests, 'annual');
   const sick = L.leaveBalance(e, state.requests, 'sick');
   const mine = state.requests.filter((r) => r.empId === e.id).sort((a, b) => (a.from < b.from ? 1 : -1));
+  const byId = empById();
+  const colleagues = state.employees.filter((x) => x.id !== e.id);
+  const mySwaps = (state.swaps || [])
+    .filter((s) => s.empId === e.id || s.withId === e.id)
+    .sort((a, b) => (a.date < b.date ? 1 : -1));
 
   const rows = mine
     .map((r) => {
@@ -321,6 +339,33 @@ function tabLeave(e, today) {
         <div class="grow">
           <div class="t1">${L.LEAVE_LABEL[r.type]} · ${r.days} يوم</div>
           <div class="t2">${arDate(r.from)}${r.to !== r.from ? ' → ' + arDate(r.to) : ''}${r.reason ? ' · ' + r.reason : ''}</div>
+        </div>
+        ${cancel}
+        ${chip}
+      </div>`;
+    })
+    .join('');
+
+  const swapRows = mySwaps
+    .map((sw) => {
+      const a = byId[sw.empId];
+      const b = byId[sw.withId];
+      const other = sw.empId === e.id ? b : a;
+      const title = sw.empId === e.id ? `تبديل مع ${other.name}` : `طلب من ${a.name}`;
+      const chip =
+        sw.status === 'approved'
+          ? `<span class="chip chip-ok">معتمد</span>`
+          : sw.status === 'rejected'
+          ? `<span class="chip chip-bad">مرفوض</span>`
+          : `<span class="chip chip-warn">تحت المراجعة</span>`;
+      const cancel =
+        sw.status === 'pending' && sw.empId === e.id
+          ? `<button class="btn ghost small" data-act="cancel" data-id="${sw.id}">إلغاء</button>`
+          : '';
+      return `<div class="row">
+        <div class="grow">
+          <div class="t1">${title}</div>
+          <div class="t2">${arDate(sw.date)} · شيفتك ${a.schedule.start}–${a.schedule.end} وبتاعه ${b.schedule.start}–${b.schedule.end}${sw.reason ? ' · ' + sw.reason : ''}</div>
         </div>
         ${cancel}
         ${chip}
@@ -368,6 +413,25 @@ function tabLeave(e, today) {
   <div class="card">
     <div class="card-head"><div class="card-title">طلباتي</div></div>
     <div class="rows">${rows || '<div class="empty">مفيش طلبات لسه</div>'}</div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title">تبديل شيفت</div>
+      <div class="card-sub">بيحتاج موافقة الأدمن</div>
+    </div>
+    <form data-form="swap">
+      <div class="field">
+        <label>أبدّل مع مين</label>
+        <select name="withId">
+          ${colleagues.map((c) => `<option value="${c.id}">${c.name} · ${c.schedule.start}–${c.schedule.end}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field"><label>يوم التبديل</label><input type="date" name="date" required></div>
+      <div class="field"><label>السبب (اختياري)</label><textarea name="reason" placeholder="مثلاً: ظرف عائلي"></textarea></div>
+      <button class="btn" type="submit">ابعت طلب التبديل</button>
+    </form>
+    <div class="rows" style="margin-top:12px">${swapRows || '<div class="empty">مفيش طلبات تبديل</div>'}</div>
   </div>`;
 }
 
@@ -389,6 +453,7 @@ function renderAdmin() {
   const today = L.todayKey(now);
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const leaves = L.leaveMap(state);
+  const byId = empById();
 
   let present = 0,
     lateNow = 0,
@@ -397,7 +462,7 @@ function renderAdmin() {
 
   const todayRows = state.employees
     .map((e) => {
-      const d = L.computeDay(e, today, recs(e.id)[today], today, leaves[e.id]);
+      const d = L.computeDay(e, today, recs(e.id)[today], today, leaves[e.id], L.scheduleFor(e, today, state.swaps, byId));
       let chip;
       if (d.status === 'leave') {
         chip = `<span class="chip chip-muted">في إجازة ${L.LEAVE_LABEL[d.leaveType]}</span>`;
@@ -423,7 +488,7 @@ function renderAdmin() {
         <div class="avatar" style="background:${e.color};width:38px;height:38px;border-radius:11px;font-size:15px">${initials(e.name)}</div>
         <div class="grow">
           <div class="t1">${e.name}</div>
-          <div class="t2">${r.in ? `${r.in} – ${r.out || '…'}${lateTxt}` : 'مفيش تسجيل'} · شيفت ${e.schedule.start}–${e.schedule.end}</div>
+          <div class="t2">${r.in ? `${r.in} – ${r.out || '…'}${lateTxt}` : 'مفيش تسجيل'} · شيفت ${d.schedStart}–${d.schedEnd}${d.swappedWith ? ` (مبدّل مع ${d.swappedWith})` : ''}</div>
         </div>
         ${chip}
       </div>`;
@@ -431,7 +496,7 @@ function renderAdmin() {
     .join('');
 
   const totals = state.employees.map((e) => {
-    const t = L.monthTotals(e, recs(e.id), today, leaves[e.id], SEED.year, SEED.month);
+    const t = L.monthTotals(e, recs(e.id), today, leaves[e.id], SEED.year, SEED.month, state.swaps, byId);
     const bal = L.leaveBalance(e, state.requests, 'annual');
     return { e, t, bal };
   });
@@ -461,9 +526,10 @@ function renderAdmin() {
     )
     .join('');
 
-  const pending = state.requests.filter((r) => r.status === 'pending');
-  const pendingRows = pending
-    .map((r) => {
+  const pendingLeaves = state.requests.filter((r) => r.status === 'pending');
+  const pendingSwaps = (state.swaps || []).filter((s) => s.status === 'pending');
+  const pendingRows = [
+    ...pendingLeaves.map((r) => {
       const e = emp(r.empId);
       const bal = L.leaveBalance(e, state.requests, r.type);
       return `<div class="row" style="align-items:flex-start;flex-wrap:wrap;gap:8px">
@@ -474,8 +540,20 @@ function renderAdmin() {
         <button class="btn ok small" data-act="approve" data-id="${r.id}">موافقة</button>
         <button class="btn bad small" data-act="reject" data-id="${r.id}">رفض</button>
       </div>`;
-    })
-    .join('');
+    }),
+    ...pendingSwaps.map((sw) => {
+      const a = emp(sw.empId);
+      const b = emp(sw.withId);
+      return `<div class="row" style="align-items:flex-start;flex-wrap:wrap;gap:8px">
+        <div class="grow" style="flex:1 1 100%">
+          <div class="t1">${a.name} ⇄ ${b.name} · تبديل شيفت</div>
+          <div class="t2">${arDate(sw.date)} · ${a.schedule.start}–${a.schedule.end} ⇄ ${b.schedule.start}–${b.schedule.end}${sw.reason ? ' · ' + sw.reason : ''}</div>
+        </div>
+        <button class="btn ok small" data-act="approve" data-id="${sw.id}">موافقة</button>
+        <button class="btn bad small" data-act="reject" data-id="${sw.id}">رفض</button>
+      </div>`;
+    }),
+  ].join('');
 
   return `
   <div class="topbar">
@@ -551,8 +629,8 @@ function renderAdmin() {
 
     <div class="card">
       <div class="card-head">
-        <div class="card-title">طلبات إجازة تحت المراجعة</div>
-        <div class="card-sub">${pending.length}</div>
+        <div class="card-title">طلبات تحتاج موافقتك</div>
+        <div class="card-sub">${pendingLeaves.length + pendingSwaps.length}</div>
       </div>
       <div class="rows">${pendingRows || '<div class="empty">مفيش طلبات معلقة</div>'}</div>
     </div>
@@ -616,9 +694,52 @@ function submitLeave(form) {
   toast('اتبعث الطلب، مستني موافقة الأدمن');
 }
 
+function submitSwap(form) {
+  const e = emp(state.empId);
+  const withId = form.withId.value;
+  const date = form.date.value;
+  if (!withId) return toast('اختار الزميل');
+  if (!date) return toast('اختار يوم التبديل');
+  const other = emp(withId);
+  if (!other || other.id === e.id) return toast('اختار زميل تاني');
+  const clash = (state.swaps || []).find(
+    (sw) => sw.status !== 'rejected' && sw.date === date && [sw.empId, sw.withId].some((id) => id === e.id || id === other.id)
+  );
+  if (clash) return toast('في طلب تبديل على اليوم ده بالفعل');
+  state.swaps.push({
+    id: 'sw-' + ++state.seq,
+    empId: e.id,
+    withId: other.id,
+    date,
+    reason: (form.reason.value || '').trim(),
+    status: 'pending',
+    createdAt: L.todayKey(),
+  });
+  save();
+  state.tab = 'leave';
+  render();
+  toast('اتبعث طلب التبديل، مستني موافقة الأدمن');
+}
+
+function findItem(id) {
+  const lr = state.requests.find((x) => x.id === id);
+  if (lr) return { item: lr, kind: 'leave' };
+  const sw = (state.swaps || []).find((x) => x.id === id);
+  if (sw) return { item: sw, kind: 'swap' };
+  return null;
+}
+
 function approve(id) {
-  const r = state.requests.find((x) => x.id === id);
-  if (!r) return;
+  const found = findItem(id);
+  if (!found) return;
+  if (found.kind === 'swap') {
+    found.item.status = 'approved';
+    save();
+    render();
+    toast('اتعمد تبديل الشيفت');
+    return;
+  }
+  const r = found.item;
   const e = emp(r.empId);
   const bal = L.leaveBalance(e, state.requests, r.type);
   if (r.type !== 'unpaid' && r.days > bal.remaining) {
@@ -632,16 +753,17 @@ function approve(id) {
 }
 
 function reject(id) {
-  const r = state.requests.find((x) => x.id === id);
-  if (!r) return;
-  r.status = 'rejected';
+  const found = findItem(id);
+  if (!found) return;
+  found.item.status = 'rejected';
   save();
   render();
-  toast('اترفض الطلب');
+  toast(found.kind === 'swap' ? 'اترفض تبديل الشيفت' : 'اترفض الطلب');
 }
 
 function cancel(id) {
-  state.requests = state.requests.filter((x) => x.id !== id);
+  if (state.requests.some((x) => x.id === id)) state.requests = state.requests.filter((x) => x.id !== id);
+  else state.swaps = (state.swaps || []).filter((x) => x.id !== id);
   save();
   render();
   toast('اتلغى الطلب');
@@ -684,10 +806,17 @@ document.addEventListener('click', (ev) => {
 });
 
 document.addEventListener('submit', (ev) => {
-  const f = ev.target.closest('[data-form="leave"]');
-  if (!f) return;
-  ev.preventDefault();
-  submitLeave(f);
+  const leave = ev.target.closest('[data-form="leave"]');
+  if (leave) {
+    ev.preventDefault();
+    submitLeave(leave);
+    return;
+  }
+  const swap = ev.target.closest('[data-form="swap"]');
+  if (swap) {
+    ev.preventDefault();
+    submitSwap(swap);
+  }
 });
 
 /* ---------------- الرسم ---------------- */
