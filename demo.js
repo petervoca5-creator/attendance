@@ -78,6 +78,18 @@ export const SEED = {
     },
   },
 
+  swaps: [
+    {
+      id: 'sw-1',
+      empId: 'sara',
+      withId: 'karim',
+      date: '2026-12-13',
+      reason: 'ظرف عائلي',
+      status: 'pending',
+      createdAt: '2026-12-09',
+    },
+  ],
+
   requests: [
     {
       id: 'req-1',
